@@ -18,6 +18,8 @@ import BookmarksPage from "./BookmarksPage";
 import CommandPalette from "./CommandPalette";
 import BookmarksBar from "./BookmarksBar";
 import AIPanel from "./AIPanel";
+import Icon from "./Icon";
+import { resolveInput } from "../lib/resolveInput";
 import ExtensionFrame from "../extension-host/ExtensionFrame";
 import ExtensionPanelView from "./ExtensionPanelView";
 import ExtensionPanelsMenu from "./ExtensionPanelsMenu";
@@ -153,6 +155,7 @@ export default function Browser() {
   const webviewLabelRef = useRef<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const progressTimerRef = useRef<number | null>(null);
+  const finishTimerRef = useRef<number | null>(null);
   const tabsScrollRef = useRef<HTMLDivElement>(null);
   const downloadsAnchorRef = useRef<HTMLDivElement>(null);
   const extMenuAnchorRef = useRef<HTMLDivElement>(null);
@@ -217,7 +220,12 @@ export default function Browser() {
       try {
         const session = await invoke<SessionPayload>("session_get");
         if (session.tabs.length === 0) return;
-        tabCounter = session.tabs.length;
+        // Restored ids look like "tab-7". Continue after the highest one so a
+        // new tab can never reuse the id of a restored tab.
+        tabCounter = session.tabs.reduce((max, t) => {
+          const n = parseInt(t.id.replace(/^tab-/, ""), 10);
+          return Number.isNaN(n) ? max : Math.max(max, n);
+        }, session.tabs.length);
         const restored: Tab[] = session.tabs.map((t) => ({
           id: t.id,
           url: t.url,
@@ -333,6 +341,10 @@ export default function Browser() {
         if (label !== currentActiveTabId) return;
 
         if (event === "started") {
+          if (finishTimerRef.current) {
+            window.clearTimeout(finishTimerRef.current);
+            finishTimerRef.current = null;
+          }
           setIsLoading(true);
           setLoadProgress(8);
           if (progressTimerRef.current)
@@ -349,7 +361,9 @@ export default function Browser() {
             progressTimerRef.current = null;
           }
           setLoadProgress(100);
-          window.setTimeout(() => {
+          if (finishTimerRef.current) window.clearTimeout(finishTimerRef.current);
+          finishTimerRef.current = window.setTimeout(() => {
+            finishTimerRef.current = null;
             setIsLoading(false);
             setLoadProgress(0);
           }, 340);
@@ -381,6 +395,10 @@ export default function Browser() {
       if (progressTimerRef.current) {
         window.clearInterval(progressTimerRef.current);
         progressTimerRef.current = null;
+      }
+      if (finishTimerRef.current) {
+        window.clearTimeout(finishTimerRef.current);
+        finishTimerRef.current = null;
       }
     };
   }, []);
@@ -528,15 +546,18 @@ export default function Browser() {
     };
   }, [webviewInstance]);
 
-  // ── Hide webview for tabs overflow menu ─────────────────
+  // ── Hide webview while an overlay needs to draw above it ─
+  // Native webviews always paint over DOM content, so menus and the command
+  // palette (which overlap the page area) are only visible with it hidden.
+  const overlayOpen = tabsMenuOpen || commandPaletteOpen || extMenuOpen;
   useEffect(() => {
     if (!webviewInstance) return;
-    if (tabsMenuOpen) {
+    if (overlayOpen) {
       webviewInstance.hide().catch(() => {});
     } else {
       webviewInstance.show().catch(() => {});
     }
-  }, [tabsMenuOpen, webviewInstance]);
+  }, [overlayOpen, webviewInstance]);
 
   // ── Global keyboard shortcuts (host focus) ──────────────
   useEffect(() => {
@@ -738,20 +759,9 @@ export default function Browser() {
 
   const navigate = useCallback(
     (raw: string) => {
-      let url = raw.trim();
-      if (!url) return;
-
-      let isSearch = false;
-      if (isInternalUrl(url)) {
-        url = url.replace(/^nova:\/\//, "nova://");
-      } else if (!/^https?:\/\//i.test(url)) {
-        if (/^[\w-]+(\.[\w-]+)+/.test(url) && !url.includes(" ")) {
-          url = `https://${url}`;
-        } else {
-          url = getSearchUrl(url);
-          isSearch = true;
-        }
-      }
+      const resolved = resolveInput(raw, getSearchUrl);
+      if (!resolved) return;
+      const { url, isSearch } = resolved;
 
       if (isSearch) {
         invoke("search_history_record", { query: raw.trim() }).catch(() => {});
@@ -781,31 +791,22 @@ export default function Browser() {
     [activeTabId, getSearchUrl]
   );
 
-  const goBack = useCallback(() => {
+  const stepHistory = useCallback((dir: -1 | 1) => {
+    const tab = tabsRef.current.find((t) => t.id === activeTabIdRef.current);
+    if (!tab) return;
+    const idx = tab.historyIndex + dir;
+    if (idx < 0 || idx >= tab.history.length) return;
+    const target = tab.history[idx];
     setTabs((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTabId) return t;
-        if (t.historyIndex <= 0) return t;
-        const idx = t.historyIndex - 1;
-        const target = t.history[idx];
-        setAddressBar(target);
-        return { ...t, url: target, historyIndex: idx };
-      })
+      prev.map((t) =>
+        t.id === tab.id ? { ...t, url: target, historyIndex: idx } : t
+      )
     );
-  }, [activeTabId]);
+    setAddressBar(target);
+  }, []);
 
-  const goForward = useCallback(() => {
-    setTabs((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTabId) return t;
-        if (t.historyIndex >= t.history.length - 1) return t;
-        const idx = t.historyIndex + 1;
-        const target = t.history[idx];
-        setAddressBar(target);
-        return { ...t, url: target, historyIndex: idx };
-      })
-    );
-  }, [activeTabId]);
+  const goBack = useCallback(() => stepHistory(-1), [stepHistory]);
+  const goForward = useCallback(() => stepHistory(1), [stepHistory]);
 
   const reload = useCallback(async () => {
     if (activeIsInternal) return;
@@ -866,32 +867,37 @@ export default function Browser() {
 
   const closeTab = useCallback(
     (id: string) => {
-      const closing = tabsRef.current.find((t) => t.id === id);
-      if (closing) {
-        closedTabsRef.current.push({ ...closing });
-        if (closedTabsRef.current.length > MAX_CLOSED_TABS) {
-          closedTabsRef.current.shift();
-        }
+      const current = tabsRef.current;
+      const closing = current.find((t) => t.id === id);
+      if (!closing) return;
+
+      closedTabsRef.current.push({ ...closing });
+      if (closedTabsRef.current.length > MAX_CLOSED_TABS) {
+        closedTabsRef.current.shift();
       }
-      setTabs((prev) => {
-        const remaining = prev.filter((t) => t.id !== id);
-        if (remaining.length === 0) {
-          const fresh = createNewTab();
-          setActiveTabId(fresh.id);
-          setAddressBar(fresh.url);
-          return [fresh];
-        }
-        if (id === activeTabId) {
-          const idx = prev.findIndex((t) => t.id === id);
-          const next = remaining[Math.min(idx, remaining.length - 1)];
-          setActiveTabId(next.id);
-          setAddressBar(next.url);
-        }
-        return remaining;
-      });
+
+      const remaining = current.filter((t) => t.id !== id);
       delete requestedUrlRef.current[id];
+
+      if (remaining.length === 0) {
+        const fresh = createNewTab();
+        tabsRef.current = [fresh];
+        setTabs([fresh]);
+        setActiveTabId(fresh.id);
+        setAddressBar(fresh.url);
+        return;
+      }
+
+      tabsRef.current = remaining;
+      setTabs(remaining);
+      if (id === activeTabIdRef.current) {
+        const idx = current.findIndex((t) => t.id === id);
+        const next = remaining[Math.min(idx, remaining.length - 1)];
+        setActiveTabId(next.id);
+        setAddressBar(next.url);
+      }
     },
-    [activeTabId, createNewTab]
+    [createNewTab]
   );
 
   const reopenClosedTab = useCallback(() => {
@@ -1160,7 +1166,7 @@ export default function Browser() {
               title="Back (Alt+←)"
               aria-label="Back"
             >
-              ◀
+              <Icon name="back" />
             </button>
             <button
               className="nova-btn"
@@ -1169,7 +1175,7 @@ export default function Browser() {
               title="Forward (Alt+→)"
               aria-label="Forward"
             >
-              ▶
+              <Icon name="forward" />
             </button>
             <button
               className="nova-btn"
@@ -1178,7 +1184,7 @@ export default function Browser() {
               title="Reload (F5 / Ctrl+R)"
               aria-label="Reload"
             >
-              ⟳
+              <Icon name="reload" />
             </button>
           </div>
         );
@@ -1224,7 +1230,7 @@ export default function Browser() {
                 }
                 tabIndex={-1}
               >
-                {isCurrentBookmarked ? "★" : "☆"}
+                <Icon name={isCurrentBookmarked ? "star-filled" : "star"} size={15} />
               </button>
             )}
           </div>
@@ -1239,7 +1245,7 @@ export default function Browser() {
             title="Command palette (Ctrl+K)"
             aria-label="Command palette"
           >
-            ⌘
+            <Icon name="command" />
           </button>
         );
 
@@ -1252,7 +1258,7 @@ export default function Browser() {
             title="History"
             aria-label="History"
           >
-            ⏱
+            <Icon name="history" />
           </button>
         );
 
@@ -1265,7 +1271,7 @@ export default function Browser() {
             title="All bookmarks"
             aria-label="All bookmarks"
           >
-            ☰
+            <Icon name="bookmarks" />
           </button>
         );
 
@@ -1281,7 +1287,7 @@ export default function Browser() {
               title="Extension panels"
               aria-label="Extension panels"
             >
-              ⬡
+              <Icon name="extensions" />
             </button>
             {extMenuOpen && (
               <ExtensionPanelsMenu
@@ -1309,10 +1315,10 @@ export default function Browser() {
               setAiOpen((v) => !v);
               setActiveExtensionPanelId(null);
             }}
-            title="AI Assistant"
-            aria-label="AI Assistant"
+            title="Assistant"
+            aria-label="Assistant"
           >
-            ◈
+            <Icon name="assistant" />
           </button>
         );
 
@@ -1327,25 +1333,12 @@ export default function Browser() {
               title="Downloads"
               aria-label="Downloads"
             >
-              ↓
+              <Icon name="download" />
               {activeDownloads > 0 && (
                 <span className="nova-dl-badge">{activeDownloads}</span>
               )}
             </button>
           </div>
-        );
-
-      case "new-tab":
-        return (
-          <button
-            key={id}
-            className="nova-btn nova-btn--new-tab"
-            onClick={addTab}
-            title="New tab (Ctrl+T)"
-            aria-label="New tab"
-          >
-            +
-          </button>
         );
 
       case "settings":
@@ -1357,7 +1350,7 @@ export default function Browser() {
             title="Settings"
             aria-label="Settings"
           >
-            ⚙
+            <Icon name="settings" />
           </button>
         );
 
@@ -1379,10 +1372,6 @@ export default function Browser() {
         <div
           className="nova-loadbar-fill"
           style={{ width: `${loadProgress}%` }}
-        />
-        <div
-          className="nova-loadbar-glow"
-          style={{ left: `${loadProgress}%` }}
         />
       </div>
 
@@ -1495,10 +1484,18 @@ export default function Browser() {
                 }}
                 aria-label="Close tab"
               >
-                ×
+                <Icon name="close" size={12} />
               </button>
             </div>
           ))}
+          <button
+            className="nova-tabs-add"
+            onClick={addTab}
+            title="New tab (Ctrl+T)"
+            aria-label="New tab"
+          >
+            <Icon name="plus" size={14} />
+          </button>
         </div>
 
         {tabsOverflowing && (
@@ -1512,7 +1509,7 @@ export default function Browser() {
               title="All tabs"
               aria-label="All tabs"
             >
-              ⋯
+              <Icon name="more" />
             </button>
 
             {tabsMenuOpen && (
@@ -1553,7 +1550,7 @@ export default function Browser() {
                       }}
                       aria-label="Close tab"
                     >
-                      ×
+                      <Icon name="close" size={12} />
                     </button>
                   </div>
                 ))}
@@ -1594,6 +1591,7 @@ export default function Browser() {
             ) : activeTab.url === HISTORY_URL ? (
               <HistoryPage
                 onNavigate={navigate}
+                getSearchUrl={getSearchUrl}
                 onClose={() => closeTab(activeTabId)}
               />
             ) : activeTab.url === BOOKMARKS_URL ? (
@@ -1610,14 +1608,22 @@ export default function Browser() {
                 getSearchUrl={getSearchUrl}
                 onNavigate={navigate}
                 onOpenNewTab={openInNewTab}
-                onOpenAi={() => setAiOpen(true)}
-                onOpenSettings={openSettings}
+                onOpenAi={
+                  settings.aiEnabled
+                    ? () => {
+                        setAiOpen(true);
+                        setActiveExtensionPanelId(null);
+                      }
+                    : undefined
+                }
                 onOpenDownloads={toggleDownloads}
               />
             ) : (
               <div className="nova-internal-404">
-                <div className="nova-internal-404-glyph">◈</div>
-                <div className="nova-internal-404-title">Page not found</div>
+                <div className="nova-internal-404-glyph">
+                  <Icon name="page" size={28} />
+                </div>
+                <div className="nova-internal-404-title">This page doesn’t exist</div>
                 <div className="nova-internal-404-sub">{activeTab.url}</div>
               </div>
             )}

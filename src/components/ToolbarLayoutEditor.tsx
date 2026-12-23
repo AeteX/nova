@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import Icon, { type IconName } from "./Icon";
 import type { ToolbarItemId, ToolbarLayoutItem } from "../hooks/useSettings";
 import {
   DEFAULT_TOOLBAR_LAYOUT,
@@ -12,38 +13,37 @@ interface ToolbarLayoutEditorProps {
 
 const ITEM_META: Record<
   ToolbarItemId,
-  { label: string; icon: string; note?: string }
+  { label: string; icon: IconName; note?: string }
 > = {
   nav: {
     label: "Navigation",
-    icon: "◀ ▶ ⟳",
-    note: "Back / forward / reload",
+    icon: "back",
+    note: "Back, forward and reload",
   },
   "address-bar": {
     label: "Address bar",
-    icon: "⌂",
-    note: "Search or enter address — includes the bookmark star",
+    icon: "search",
+    note: "Includes the bookmark star",
   },
-  cmd: { label: "Command palette", icon: "⌘", note: "Ctrl+K" },
-  history: { label: "History", icon: "⏱" },
+  cmd: { label: "Command palette", icon: "command", note: "Ctrl+K" },
+  history: { label: "History", icon: "history" },
   bookmarks: {
-    label: "Bookmarks list",
-    icon: "☰",
-    note: "Opens nova://bookmarks",
+    label: "Bookmarks",
+    icon: "bookmarks",
+    note: "Opens all your bookmarks",
   },
   ext: {
     label: "Extensions",
-    icon: "⬡",
-    note: "Only shown when extensions have panels",
+    icon: "extensions",
+    note: "Shown when an extension has a panel",
   },
   ai: {
-    label: "AI assistant",
-    icon: "◈",
-    note: "Only shown when AI is enabled",
+    label: "Assistant",
+    icon: "assistant",
+    note: "Shown when the assistant is turned on",
   },
-  downloads: { label: "Downloads", icon: "↓" },
-  "new-tab": { label: "New tab", icon: "+" },
-  settings: { label: "Settings", icon: "⚙" },
+  downloads: { label: "Downloads", icon: "download" },
+  settings: { label: "Settings", icon: "settings" },
 };
 
 export default function ToolbarLayoutEditor({
@@ -95,9 +95,8 @@ export default function ToolbarLayoutEditor({
           const isProtected = PROTECTED_TOOLBAR_ITEMS.has(item.id);
           const isHidden = item.hidden && !isProtected;
 
-          const eyeSymbol = isProtected ? "⊘" : isHidden ? "○" : "◉";
           const eyeTitle = isProtected
-            ? "Cannot be hidden — primary navigation"
+            ? "Always shown"
             : isHidden
             ? "Show in toolbar"
             : "Hide from toolbar";
@@ -118,9 +117,11 @@ export default function ToolbarLayoutEditor({
                 title={eyeTitle}
                 aria-label={eyeTitle}
               >
-                {eyeSymbol}
+                <Icon name={isHidden ? "eye-off" : "eye"} size={14} />
               </button>
-              <span className="nova-layout-icon">{meta.icon}</span>
+              <span className="nova-layout-icon">
+                <Icon name={meta.icon} size={15} />
+              </span>
               <div className="nova-layout-info">
                 <div className="nova-layout-label">{meta.label}</div>
                 {meta.note && (
@@ -135,7 +136,7 @@ export default function ToolbarLayoutEditor({
                   title="Move up"
                   aria-label="Move up"
                 >
-                  ↑
+                  <Icon name="arrow-up" size={13} />
                 </button>
                 <button
                   className="nova-layout-btn"
@@ -144,7 +145,7 @@ export default function ToolbarLayoutEditor({
                   title="Move down"
                   aria-label="Move down"
                 >
-                  ↓
+                  <Icon name="arrow-down" size={13} />
                 </button>
               </div>
             </div>

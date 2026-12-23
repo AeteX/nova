@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAI } from "../hooks/useAI";
 import type { AIToolset } from "../hooks/useAITools";
 import type { Settings } from "../hooks/useSettings";
+import Icon from "./Icon";
 import ToolCard from "./ToolCard";
 
 interface AIPanelProps {
@@ -57,21 +58,13 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
   return (
     <div className="nova-ai">
       <div className="nova-ai-grid" aria-hidden="true" />
-      <div className="nova-ai-scanline" aria-hidden="true" />
-
       <header className="nova-ai-header">
         <div className="nova-ai-brand">
-          <div className="nova-ai-orb">
-            <span
-              className={`nova-ai-orb-core nova-ai-orb-core--${status.state}`}
-            />
-            <span className="nova-ai-orb-ring nova-ai-orb-ring--1" />
-            <span className="nova-ai-orb-ring nova-ai-orb-ring--2" />
-          </div>
-          <div>
-            <div className="nova-ai-eyebrow">AeteX Intelligence</div>
-            <h1 className="nova-ai-title">Assistant</h1>
-          </div>
+          <span
+            className={`nova-ai-status nova-ai-status--${status.state}`}
+            aria-hidden="true"
+          />
+          <h1 className="nova-ai-title">Assistant</h1>
         </div>
         <div className="nova-ai-header-actions">
           {messages.length > 0 && (
@@ -81,7 +74,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
               title="Clear conversation"
               aria-label="Clear conversation"
             >
-              ⟲
+              <Icon name="clear" size={15} />
             </button>
           )}
           <button
@@ -90,7 +83,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
             title="Close"
             aria-label="Close"
           >
-            ×
+            <Icon name="close" size={14} />
           </button>
         </div>
       </header>
@@ -98,13 +91,10 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
       <div className="nova-ai-body" ref={scrollRef}>
         {messages.length === 0 && (
           <div className="nova-ai-empty">
-            <div className="nova-ai-empty-glyph">◈</div>
-            <div className="nova-ai-empty-title">Neural link established</div>
+            <div className="nova-ai-empty-title">How can I help?</div>
             <div className="nova-ai-empty-sub">
-              Ask me anything — or tell me to{" "}
-              <span className="nova-ai-empty-emph">open YouTube</span>,{" "}
-              <span className="nova-ai-empty-emph">search for cats</span>, or{" "}
-              <span className="nova-ai-empty-emph">close this tab</span>.
+              Ask a question, or have me open a site, search the web or
+              manage your tabs.
             </div>
           </div>
         )}
@@ -114,7 +104,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
           if (msg.role === "user") {
             return (
               <div key={idx} className="nova-ai-msg nova-ai-msg--user">
-                <div className="nova-ai-msg-role">YOU</div>
+                <div className="nova-ai-msg-role">You</div>
                 <div className="nova-ai-msg-content">{msg.content}</div>
               </div>
             );
@@ -122,7 +112,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
           if (msg.role === "assistant") {
             return (
               <div key={idx} className="nova-ai-msg nova-ai-msg--assistant">
-                <div className="nova-ai-msg-role">NOVA</div>
+                <div className="nova-ai-msg-role">Assistant</div>
                 {(msg.content || !msg.toolCalls?.length) && (
                   <div className="nova-ai-msg-content">
                     {msg.content || (
@@ -148,16 +138,16 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
             <span className="nova-ai-thinking-dot" />
             <span className="nova-ai-thinking-dot" />
             <span className="nova-ai-thinking-dot" />
-            <span className="nova-ai-thinking-text">Establishing link…</span>
+            <span className="nova-ai-thinking-text">Connecting…</span>
           </div>
         )}
 
         {status.state === "error" && status.error && (
           <div className="nova-ai-error">
-            <div className="nova-ai-error-title">Connection fault</div>
+            <div className="nova-ai-error-title">Couldn’t reach the assistant</div>
             <div className="nova-ai-error-body">{status.error}</div>
             <div className="nova-ai-error-hint">
-              Ensure llama.cpp is running at {settings.aiServerUrl}
+              Make sure llama.cpp is running at {settings.aiServerUrl}
             </div>
           </div>
         )}
@@ -170,7 +160,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={isBusy ? "Working…" : "Transmit a message…"}
+          placeholder={isBusy ? "Working…" : "Message the assistant"}
           disabled={isBusy}
           rows={1}
         />
@@ -181,7 +171,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
             title="Stop generation"
             aria-label="Stop generation"
           >
-            ■
+            <Icon name="stop" size={14} />
           </button>
         ) : (
           <button
@@ -191,7 +181,7 @@ export default function AIPanel({ settings, tools, onClose }: AIPanelProps) {
             title="Send"
             aria-label="Send"
           >
-            ➤
+            <Icon name="send" size={15} />
           </button>
         )}
       </footer>

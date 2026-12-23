@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { LoadedExtension } from "../extension-host/ExtensionManager";
+import Icon from "./Icon";
 
 interface ExtensionPanelViewProps {
   extension: LoadedExtension;
@@ -41,9 +42,10 @@ export default function ExtensionPanelView({
     <div className="nova-ext-panel">
       <header className="nova-ext-panel-header">
         <div className="nova-ext-panel-brand">
-          <div className="nova-ext-panel-icon">◆</div>
+          <div className="nova-ext-panel-icon">
+            <Icon name="extensions" size={15} />
+          </div>
           <div>
-            <div className="nova-ext-panel-eyebrow">Extension</div>
             <div className="nova-ext-panel-title">{manifest.name}</div>
           </div>
         </div>
@@ -52,7 +54,7 @@ export default function ExtensionPanelView({
           onClick={onClose}
           aria-label="Close extension panel"
         >
-          ×
+          <Icon name="close" size={14} />
         </button>
       </header>
       <iframe

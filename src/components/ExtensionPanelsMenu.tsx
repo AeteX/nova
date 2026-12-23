@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { LoadedExtension } from "../extension-host/ExtensionManager";
+import Icon from "./Icon";
 
 interface ExtensionPanelsMenuProps {
   extensions: LoadedExtension[];
@@ -38,7 +39,9 @@ export default function ExtensionPanelsMenu({
             className="nova-ext-menu-item"
             onClick={() => onSelect(ext.manifest.id)}
           >
-            <span className="nova-ext-menu-item-icon">◆</span>
+            <span className="nova-ext-menu-item-icon">
+              <Icon name="extensions" size={14} />
+            </span>
             <span className="nova-ext-menu-item-text">
               <span className="nova-ext-menu-item-name">
                 {ext.manifest.name}

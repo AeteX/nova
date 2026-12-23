@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Bookmark, HistoryEntry, SearchEntry } from "../hooks/useStorage";
+import Icon, { type IconName } from "./Icon";
+import { resolveInput } from "../lib/resolveInput";
+
+const MOD_KEY =
+  typeof navigator !== "undefined" && /mac/i.test(navigator.platform)
+    ? "⌘"
+    : "Ctrl";
 
 interface CommandPaletteProps {
   getSearchUrl: (q: string) => string;
@@ -29,7 +36,7 @@ type ResultType =
 interface Result {
   id: string;
   type: ResultType;
-  icon: string;
+  icon: IconName;
   label: string;
   sublabel?: string;
   action: () => void;
@@ -108,28 +115,23 @@ export default function CommandPalette({
       out.push({
         id: "a-bookmark",
         type: "bookmark",
-        icon: currentIsBookmarked ? "★" : "☆",
+        icon: currentIsBookmarked ? "star-filled" : "star",
         label: currentIsBookmarked
-          ? `Remove bookmark — ${currentTitle || currentUrl}`
-          : `Bookmark this page — ${currentTitle || currentUrl}`,
+          ? `Remove bookmark: ${currentTitle || currentUrl}`
+          : `Bookmark this page: ${currentTitle || currentUrl}`,
         sublabel: currentIsBookmarked ? "Already bookmarked" : currentUrl,
         action: onToggleBookmark,
       });
     }
 
     if (trimmed) {
-      const isUrl =
-        /^https?:\/\//i.test(trimmed) ||
-        (/^[\w-]+(\.[\w-]+)+/.test(trimmed) && !trimmed.includes(" "));
-
-      if (isUrl) {
-        const url = /^https?:\/\//i.test(trimmed)
-          ? trimmed
-          : `https://${trimmed}`;
+      const resolved = resolveInput(trimmed, getSearchUrl);
+      if (resolved && !resolved.isSearch) {
+        const url = resolved.url;
         out.push({
           id: "go",
           type: "nav",
-          icon: "→",
+          icon: "arrow-right",
           label: `Go to ${trimmed}`,
           action: () => onNavigate(url),
           newTabAction: () => onOpenNewTab(url),
@@ -140,7 +142,7 @@ export default function CommandPalette({
       out.push({
         id: "search",
         type: "search",
-        icon: "⌕",
+        icon: "search",
         label: `Search for "${trimmed}"`,
         action: () => onNavigate(searchUrl),
         newTabAction: () => onOpenNewTab(searchUrl),
@@ -152,7 +154,7 @@ export default function CommandPalette({
       out.push({
         id: `h-${h.url}`,
         type: "history",
-        icon: "⏱",
+        icon: "history",
         label: h.title || h.url,
         sublabel: h.url,
         action: () => onNavigate(url),
@@ -165,7 +167,7 @@ export default function CommandPalette({
       out.push({
         id: `b-${b.id}`,
         type: "bookmark",
-        icon: "★",
+        icon: "bookmarks",
         label: b.title || b.url,
         sublabel: b.url,
         action: () => onNavigate(url),
@@ -179,7 +181,7 @@ export default function CommandPalette({
         out.push({
           id: `s-${s.query}`,
           type: "search-history",
-          icon: "⌕",
+          icon: "search",
           label: s.query,
           sublabel: "Recent search",
           action: () => onNavigate(searchUrl),
@@ -191,28 +193,28 @@ export default function CommandPalette({
     out.push({
       id: "a-settings",
       type: "action",
-      icon: "⚙",
+      icon: "settings",
       label: "Open Settings",
       action: onOpenSettings,
     });
     out.push({
       id: "a-history",
       type: "action",
-      icon: "⏱",
+      icon: "history",
       label: "Open History",
       action: onOpenHistory,
     });
     out.push({
       id: "a-bookmarks",
       type: "action",
-      icon: "☰",
+      icon: "bookmarks",
       label: "Open Bookmarks",
       action: onOpenBookmarks,
     });
     out.push({
       id: "a-downloads",
       type: "action",
-      icon: "↓",
+      icon: "download",
       label: "Open Downloads",
       action: onOpenDownloads,
     });
@@ -287,13 +289,15 @@ export default function CommandPalette({
         aria-modal="true"
       >
         <div className="nova-cmd-input-wrap">
-          <span className="nova-cmd-search-icon">⌘</span>
+          <span className="nova-cmd-search-icon">
+            <Icon name="search" size={17} />
+          </span>
           <input
             ref={inputRef}
             className="nova-cmd-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search history, bookmarks, or type a URL…"
+            placeholder="Search, or type an address"
             spellCheck={false}
             autoComplete="off"
           />
@@ -317,7 +321,7 @@ export default function CommandPalette({
               <span
                 className={`nova-cmd-item-icon nova-cmd-item-icon--${r.type}`}
               >
-                {r.icon}
+                <Icon name={r.icon} size={15} />
               </span>
               <span className="nova-cmd-item-text">
                 <span className="nova-cmd-item-label">{r.label}</span>
@@ -326,7 +330,7 @@ export default function CommandPalette({
                 )}
               </span>
               {r.newTabAction && idx === selected && (
-                <span className="nova-cmd-item-hint">⌘↵ new tab</span>
+                <span className="nova-cmd-item-hint">{MOD_KEY} ↵ new tab</span>
               )}
             </button>
           ))}
@@ -341,8 +345,8 @@ export default function CommandPalette({
             <kbd>↵</kbd> select
           </span>
           <span>
-            <kbd>⌘</kbd>
-            <kbd>↵</kbd> open in new tab
+            <kbd>{MOD_KEY}</kbd>
+            <kbd>↵</kbd> new tab
           </span>
         </div>
       </div>

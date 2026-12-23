@@ -1,23 +1,20 @@
 import type { ToolCallRecord } from "../hooks/useAI";
+import Icon, { type IconName } from "./Icon";
 
 const TOOL_META: Record<
   string,
-  { icon: string; label: string; verb: string }
+  { icon: IconName; label: string; verb: string }
 > = {
-  navigate: { icon: "→", label: "Navigate", verb: "Navigating" },
-  open_in_new_tab: { icon: "⊕", label: "Open in new tab", verb: "Opening" },
-  search: { icon: "⌕", label: "Search", verb: "Searching" },
-  new_tab: { icon: "＋", label: "New tab", verb: "Opening tab" },
-  close_current_tab: { icon: "×", label: "Close tab", verb: "Closing" },
-  list_tabs: { icon: "≣", label: "List tabs", verb: "Reading tabs" },
-  get_current_page: { icon: "◉", label: "Read page", verb: "Reading" },
-  set_search_engine: {
-    icon: "⌘",
-    label: "Set search engine",
-    verb: "Updating",
-  },
-  set_accent_color: { icon: "◈", label: "Set accent", verb: "Recoloring" },
-  set_homepage: { icon: "⌂", label: "Set homepage", verb: "Updating" },
+  navigate: { icon: "arrow-right", label: "Go to page", verb: "Opening" },
+  open_in_new_tab: { icon: "external", label: "Open in new tab", verb: "Opening" },
+  search: { icon: "search", label: "Search", verb: "Searching" },
+  new_tab: { icon: "plus", label: "New tab", verb: "Opening" },
+  close_current_tab: { icon: "close", label: "Close tab", verb: "Closing" },
+  list_tabs: { icon: "tabs", label: "List tabs", verb: "Reading" },
+  get_current_page: { icon: "page", label: "Read page", verb: "Reading" },
+  set_search_engine: { icon: "search", label: "Change search engine", verb: "Updating" },
+  set_accent_color: { icon: "palette", label: "Change accent colour", verb: "Updating" },
+  set_homepage: { icon: "home", label: "Change homepage", verb: "Updating" },
 };
 
 interface ToolCardProps {
@@ -26,7 +23,7 @@ interface ToolCardProps {
 
 export default function ToolCard({ record }: ToolCardProps) {
   const meta = TOOL_META[record.name] ?? {
-    icon: "◆",
+    icon: "extensions",
     label: record.name,
     verb: "Running",
   };
@@ -37,10 +34,8 @@ export default function ToolCard({ record }: ToolCardProps) {
 
   return (
     <div className={`nova-tool nova-tool--${record.state}`}>
-      <span className="nova-tool-beam" aria-hidden="true" />
-
       <div className="nova-tool-icon">
-        <span className="nova-tool-icon-glyph">{meta.icon}</span>
+        <Icon name={meta.icon} size={14} />
       </div>
 
       <div className="nova-tool-body">
@@ -50,11 +45,11 @@ export default function ToolCard({ record }: ToolCardProps) {
             {record.state === "running" && (
               <>
                 <span className="nova-tool-dot" />
-                {meta.verb.toUpperCase()}
+                {meta.verb}…
               </>
             )}
-            {record.state === "success" && "COMPLETE"}
-            {record.state === "error" && "FAILED"}
+            {record.state === "success" && "Done"}
+            {record.state === "error" && "Failed"}
           </span>
         </div>
 

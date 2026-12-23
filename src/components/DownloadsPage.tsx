@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useDownloads, type DownloadEntry } from "../hooks/useDownloads";
+import Icon from "./Icon";
 
 function formatBytes(n?: number): string {
-  if (n == null) return "—";
+  if (n == null) return "–";
   if (n < 1024) return `${n} B`;
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
@@ -73,7 +74,6 @@ export default function DownloadsPage({ onClose }: Props) {
       <div className="nova-dlp-inner">
         <header className="nova-dlp-header">
           <div>
-            <div className="nova-dlp-eyebrow">AeteX</div>
             <h1 className="nova-dlp-title">Downloads</h1>
             <div className="nova-dlp-sub">
               {downloads.length === 0
@@ -96,14 +96,16 @@ export default function DownloadsPage({ onClose }: Props) {
               aria-label="Close"
               title="Close tab"
             >
-              ×
+              <Icon name="close" size={14} />
             </button>
           </div>
         </header>
 
         {downloads.length === 0 ? (
           <div className="nova-dlp-empty">
-            <div className="nova-dlp-empty-glyph">↓</div>
+            <div className="nova-dlp-empty-glyph">
+              <Icon name="download" size={28} />
+            </div>
             <div className="nova-dlp-empty-title">No downloads yet</div>
             <div className="nova-dlp-empty-sub">
               Files you download will appear here.

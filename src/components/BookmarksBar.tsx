@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Bookmark } from "../hooks/useStorage";
+import Icon from "./Icon";
 
 interface BookmarksBarProps {
   bookmarks: Bookmark[];
@@ -109,7 +110,7 @@ export default function BookmarksBar({
               : "Bookmark this page"
           }
         >
-          {currentIsBookmarked ? "★" : "+"}
+          <Icon name={currentIsBookmarked ? "star-filled" : "plus"} size={14} />
         </button>
       )}
     </div>

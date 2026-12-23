@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Bookmark } from "../hooks/useStorage";
+import Icon from "./Icon";
 
 interface BookmarksPageProps {
   onNavigate: (url: string) => void;
@@ -53,7 +54,6 @@ export default function BookmarksPage({ onNavigate, onClose }: BookmarksPageProp
       <div className="nova-listpage-inner">
         <header className="nova-listpage-header">
           <div>
-            <div className="nova-listpage-eyebrow">AeteX</div>
             <h1 className="nova-listpage-title">Bookmarks</h1>
             <div className="nova-listpage-sub">
               {bookmarks.length} bookmark{bookmarks.length === 1 ? "" : "s"}
@@ -65,7 +65,7 @@ export default function BookmarksPage({ onNavigate, onClose }: BookmarksPageProp
               onClick={onClose}
               aria-label="Close"
             >
-              ×
+              <Icon name="close" size={14} />
             </button>
           </div>
         </header>
@@ -108,7 +108,7 @@ export default function BookmarksPage({ onNavigate, onClose }: BookmarksPageProp
                   onClick={() => handleRemove(b.id)}
                   title="Remove bookmark"
                 >
-                  ×
+                  <Icon name="close" size={12} />
                 </button>
               </div>
             ))}

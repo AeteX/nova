@@ -52,7 +52,6 @@ export type ToolbarItemId =
   | "ext"
   | "ai"
   | "downloads"
-  | "new-tab"
   | "settings";
 
 export interface ToolbarLayoutItem {
@@ -69,7 +68,6 @@ export const VALID_TOOLBAR_ITEMS: ToolbarItemId[] = [
   "ext",
   "ai",
   "downloads",
-  "new-tab",
   "settings",
 ];
 
@@ -82,18 +80,37 @@ export const PROTECTED_TOOLBAR_ITEMS: ReadonlySet<ToolbarItemId> = new Set([
   "address-bar",
 ]);
 
+/**
+ * Out of the box the toolbar carries only what is used constantly. The rest
+ * stays one keystroke away (Ctrl+K) and can be switched back on in Settings.
+ */
 export const DEFAULT_TOOLBAR_LAYOUT: ToolbarLayoutItem[] = [
   { id: "nav", hidden: false },
   { id: "address-bar", hidden: false },
-  { id: "cmd", hidden: false },
-  { id: "history", hidden: false },
-  { id: "bookmarks", hidden: false },
+  { id: "cmd", hidden: true },
+  { id: "history", hidden: true },
+  { id: "bookmarks", hidden: true },
   { id: "ext", hidden: false },
   { id: "ai", hidden: false },
   { id: "downloads", hidden: false },
-  { id: "new-tab", hidden: false },
   { id: "settings", hidden: false },
 ];
+
+/** The layout shipped before the toolbar was simplified (minus the removed "new-tab"). */
+const LEGACY_DEFAULT_ORDER: ToolbarItemId[] = [
+  "nav",
+  "address-bar",
+  "cmd",
+  "history",
+  "bookmarks",
+  "ext",
+  "ai",
+  "downloads",
+  "settings",
+];
+
+export const DEFAULT_ACCENT = "#e4c590";
+const LEGACY_DEFAULT_ACCENT = "#00e5ff";
 
 export interface Settings {
   searchEngine: SearchEngineId;
@@ -118,7 +135,7 @@ export const DEFAULT_SETTINGS: Settings = {
   searchEngine: "duckduckgo",
   customSearchUrl: "",
   homepage: "nova://home",
-  accentColor: "#00e5ff",
+  accentColor: DEFAULT_ACCENT,
   customContextMenu: false,
   adBlockerEnabled: false,
   quickLinks: DEFAULT_QUICK_LINKS,
@@ -171,6 +188,22 @@ function load(): Settings {
 
     if (merged.toolbarLayout.length === 0) {
       merged.toolbarLayout = DEFAULT_TOOLBAR_LAYOUT;
+    }
+
+    // Anyone still on the old untouched toolbar gets the simplified one.
+    // A toolbar they rearranged or hid items from is left exactly as it is.
+    const untouched =
+      merged.toolbarLayout.length === LEGACY_DEFAULT_ORDER.length &&
+      merged.toolbarLayout.every(
+        (item, i) => item.id === LEGACY_DEFAULT_ORDER[i] && !item.hidden
+      );
+    if (untouched) merged.toolbarLayout = DEFAULT_TOOLBAR_LAYOUT;
+
+    if (
+      typeof merged.accentColor === "string" &&
+      merged.accentColor.toLowerCase() === LEGACY_DEFAULT_ACCENT
+    ) {
+      merged.accentColor = DEFAULT_ACCENT;
     }
 
     return merged;

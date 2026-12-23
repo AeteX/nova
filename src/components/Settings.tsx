@@ -7,6 +7,7 @@ import {
 import ExtensionsPanel from "./ExtensionsPanel";
 import AdBlockerSettings from "./AdBlockerSettings";
 import ToolbarLayoutEditor from "./ToolbarLayoutEditor";
+import Icon from "./Icon";
 
 interface SettingsPageProps {
   settings: SettingsType;
@@ -16,12 +17,12 @@ interface SettingsPageProps {
 }
 
 const ACCENT_PRESETS = [
+  { name: "Champagne", value: "#e4c590" },
+  { name: "Ice", value: "#9cc4f5" },
+  { name: "Sage", value: "#9ccfae" },
+  { name: "Rose", value: "#ee9fb3" },
+  { name: "Lilac", value: "#b8a5f2" },
   { name: "Cyan", value: "#00e5ff" },
-  { name: "Violet", value: "#7c4dff" },
-  { name: "Magenta", value: "#ff2fd6" },
-  { name: "Emerald", value: "#00e676" },
-  { name: "Amber", value: "#ffb300" },
-  { name: "Crimson", value: "#ff3d5a" },
 ];
 
 export default function SettingsPage({
@@ -37,7 +38,6 @@ export default function SettingsPage({
       <div className="nova-settings-page-inner">
         <header className="nova-settings-page-header">
           <div>
-            <div className="nova-settings-eyebrow">AeteX</div>
             <h1 className="nova-settings-title">Settings</h1>
           </div>
           <button
@@ -46,7 +46,7 @@ export default function SettingsPage({
             aria-label="Close settings"
             title="Close tab"
           >
-            ×
+            <Icon name="close" size={14} />
           </button>
         </header>
 
@@ -353,12 +353,12 @@ export default function SettingsPage({
           <section className="nova-settings-section">
             <h2 className="nova-section-title">About</h2>
             <div className="nova-about-card">
-              <div className="nova-about-logo">A</div>
+              <div className="nova-about-logo">N</div>
               <div className="nova-about-text">
                 <div className="nova-about-name">{BROWSER_NAME}</div>
                 <div className="nova-about-meta">
-                  A <span className="nova-about-brand">AeteX</span> product ·
-                  v0.1.1
+                  Version 0.1.1 · by{" "}
+                  <span className="nova-about-brand">AeteX</span>
                 </div>
               </div>
             </div>

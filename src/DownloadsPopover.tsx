@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useDownloads, type DownloadEntry } from "./hooks/useDownloads";
+import Icon from "./components/Icon";
 
 const MAX_VISIBLE = 4;
 
@@ -80,7 +81,7 @@ export default function DownloadsPopover() {
             aria-label="Close"
             title="Close"
           >
-            ×
+            <Icon name="close" size={14} />
           </button>
         </div>
       </header>
@@ -88,7 +89,9 @@ export default function DownloadsPopover() {
       <div className="nova-pop-body">
         {downloads.length === 0 && (
           <div className="nova-pop-empty">
-            <div className="nova-pop-empty-glyph">↓</div>
+            <div className="nova-pop-empty-glyph">
+              <Icon name="download" size={22} />
+            </div>
             <div className="nova-pop-empty-text">No downloads yet</div>
           </div>
         )}
@@ -152,8 +155,8 @@ export default function DownloadsPopover() {
       <footer className="nova-pop-footer">
         <button className="nova-pop-showall" onClick={showAll}>
           {overflow > 0
-            ? `Show all ${downloads.length} downloads →`
-            : "Show all downloads →"}
+            ? `Show all ${downloads.length} downloads`
+            : "Show all downloads"}
         </button>
       </footer>
     </div>

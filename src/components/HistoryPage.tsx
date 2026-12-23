@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { HistoryEntry, SearchEntry } from "../hooks/useStorage";
+import Icon from "./Icon";
 
 interface HistoryPageProps {
   onNavigate: (url: string) => void;
+  getSearchUrl: (query: string) => string;
   onClose: () => void;
 }
 
@@ -40,7 +42,11 @@ function hostOf(url: string): string {
   }
 }
 
-export default function HistoryPage({ onNavigate, onClose }: HistoryPageProps) {
+export default function HistoryPage({
+  onNavigate,
+  getSearchUrl,
+  onClose,
+}: HistoryPageProps) {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [searches, setSearches] = useState<SearchEntry[]>([]);
   const [search, setSearch] = useState("");
@@ -108,7 +114,6 @@ export default function HistoryPage({ onNavigate, onClose }: HistoryPageProps) {
       <div className="nova-listpage-inner">
         <header className="nova-listpage-header">
           <div>
-            <div className="nova-listpage-eyebrow">AeteX</div>
             <h1 className="nova-listpage-title">History</h1>
             <div className="nova-listpage-sub">
               {entries.length} entr{entries.length === 1 ? "y" : "ies"}
@@ -136,7 +141,7 @@ export default function HistoryPage({ onNavigate, onClose }: HistoryPageProps) {
               onClick={onClose}
               aria-label="Close"
             >
-              ×
+              <Icon name="close" size={14} />
             </button>
           </div>
         </header>
@@ -157,11 +162,10 @@ export default function HistoryPage({ onNavigate, onClose }: HistoryPageProps) {
                 <button
                   key={s.query + s.searched_at}
                   className="nova-listpage-chip"
-                  onClick={() => onNavigate(
-                    `https://duckduckgo.com/?q=${encodeURIComponent(s.query)}`
-                  )}
+                  onClick={() => onNavigate(getSearchUrl(s.query))}
                 >
-                  ⌕ {s.query}
+                  <Icon name="search" size={12} />
+                  {s.query}
                 </button>
               ))}
             </div>
@@ -210,7 +214,7 @@ export default function HistoryPage({ onNavigate, onClose }: HistoryPageProps) {
                     onClick={() => handleDelete(e.url)}
                     title="Remove from history"
                   >
-                    ×
+                    <Icon name="close" size={12} />
                   </button>
                 </div>
               ))}

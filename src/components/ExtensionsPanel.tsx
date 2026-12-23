@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useExtensions } from "../hooks/useExtensions";
+import Icon from "./Icon";
 
 export default function ExtensionsPanel() {
   const { extensions, dir, loading, error, refresh, uninstall } =
@@ -20,11 +21,10 @@ export default function ExtensionsPanel() {
     <div className="nova-ext-manager">
       <header className="nova-ext-header">
         <div>
-          <div className="nova-ext-eyebrow">AeteX Extensions</div>
           <h2 className="nova-ext-title">Installed</h2>
         </div>
         <button className="nova-ext-refresh" onClick={refresh} title="Refresh">
-          ⟳
+          <Icon name="reload" size={14} />
         </button>
       </header>
 
@@ -57,7 +57,7 @@ export default function ExtensionsPanel() {
                   }}
                 />
               ) : (
-                <span>◆</span>
+                <Icon name="extensions" size={16} />
               )}
             </div>
             <div className="nova-ext-info">
@@ -83,7 +83,7 @@ export default function ExtensionsPanel() {
               title="Uninstall"
               aria-label="Uninstall"
             >
-              {busy === ext.manifest.id ? "…" : "×"}
+              {busy === ext.manifest.id ? "…" : <Icon name="close" size={13} />}
             </button>
           </div>
         ))}

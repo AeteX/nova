@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDownloads, type DownloadEntry } from "../hooks/useDownloads";
 import type { QuickLink } from "../hooks/useSettings";
+import Icon from "./Icon";
+import { resolveInput } from "../lib/resolveInput";
 
 interface HomePageProps {
   quickLinks: QuickLink[];
@@ -8,17 +10,9 @@ interface HomePageProps {
   getSearchUrl: (query: string) => string;
   onNavigate: (url: string) => void;
   onOpenNewTab: (url: string) => void;
-  onOpenAi: () => void;
-  onOpenSettings: () => void;
+  /** Omitted when the assistant is turned off, which hides its button. */
+  onOpenAi?: () => void;
   onOpenDownloads: () => void;
-}
-
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return "Good morning";
-  if (h >= 12 && h < 18) return "Good afternoon";
-  if (h >= 18 && h < 22) return "Good evening";
-  return "Good night";
 }
 
 function formatTime(d: Date): string {
@@ -95,7 +89,8 @@ function QuickLinkCard({
             <span
               className="nova-home-link-letter"
               style={{
-                background: `linear-gradient(135deg, hsl(${hue}, 70%, 55%), hsl(${(hue + 40) % 360}, 70%, 45%))`,
+                background: `hsl(${hue}, 16%, 22%)`,
+                color: `hsl(${hue}, 32%, 76%)`,
               }}
             >
               {letter}
@@ -119,7 +114,7 @@ function QuickLinkCard({
         title="Remove"
         aria-label={`Remove ${link.title}`}
       >
-        ×
+        <Icon name="close" size={10} />
       </button>
     </div>
   );
@@ -132,7 +127,6 @@ export default function HomePage({
   onNavigate,
   onOpenNewTab,
   onOpenAi,
-  onOpenSettings,
   onOpenDownloads,
 }: HomePageProps) {
   const { downloads } = useDownloads();
@@ -171,18 +165,10 @@ export default function HomePage({
 
   const submit = useCallback(
     (raw: string, newTab: boolean) => {
-      const trimmed = raw.trim();
-      if (!trimmed) return;
-      let url = trimmed;
-      if (!/^https?:\/\//i.test(url)) {
-        if (/^[\w-]+(\.[\w-]+)+/.test(url) && !url.includes(" ")) {
-          url = `https://${url}`;
-        } else {
-          url = getSearchUrl(url);
-        }
-      }
-      if (newTab) onOpenNewTab(url);
-      else onNavigate(url);
+      const resolved = resolveInput(raw, getSearchUrl);
+      if (!resolved) return;
+      if (newTab) onOpenNewTab(resolved.url);
+      else onNavigate(resolved.url);
     },
     [getSearchUrl, onNavigate, onOpenNewTab]
   );
@@ -209,13 +195,8 @@ export default function HomePage({
 
   return (
     <div className="nova-home">
-      <div className="nova-home-grid-bg" aria-hidden="true" />
-
       <header className="nova-home-header">
-        <div className="nova-home-brand">
-          <span className="nova-home-brand-dot" />
-          <span className="nova-home-brand-name">Nova</span>
-        </div>
+        <span className="nova-home-brand">Nova</span>
         <div className="nova-home-clock">
           <div className="nova-home-clock-time">{formatTime(time)}</div>
           <div className="nova-home-clock-date">{formatDate(time)}</div>
@@ -223,14 +204,12 @@ export default function HomePage({
       </header>
 
       <main className="nova-home-main">
-        <div className="nova-home-greeting">
-          <div className="nova-home-greeting-sub">{getGreeting()}</div>
-          <h1 className="nova-home-greeting-title">Where to?</h1>
-        </div>
+        <h1 className="nova-home-greeting-title">Where to?</h1>
 
         <div className="nova-home-search">
-          <div className="nova-home-search-glow" aria-hidden="true" />
-          <span className="nova-home-search-icon">⌕</span>
+          <span className="nova-home-search-icon">
+            <Icon name="search" size={17} />
+          </span>
           <input
             ref={searchRef}
             className="nova-home-search-input"
@@ -240,14 +219,18 @@ export default function HomePage({
             placeholder="Search or enter address"
             spellCheck={false}
           />
-          <button
-            className="nova-home-search-ai"
-            onClick={onOpenAi}
-            title="Ask AI"
-            aria-label="Ask AI"
-          >
-            ◈
-          </button>
+          {onOpenAi ? (
+            <button
+              className="nova-home-search-ai"
+              onClick={onOpenAi}
+              title="Open assistant"
+              aria-label="Open assistant"
+            >
+              <Icon name="assistant" size={16} />
+            </button>
+          ) : (
+            !query && <kbd className="nova-home-search-hint">/</kbd>
+          )}
         </div>
 
         <div className="nova-home-links">
@@ -267,7 +250,7 @@ export default function HomePage({
             title="Add shortcut"
           >
             <span className="nova-home-link-icon">
-              <span className="nova-home-link-plus">+</span>
+              <Icon name="plus" size={16} />
             </span>
             <span className="nova-home-link-title">Add</span>
           </button>
@@ -283,13 +266,15 @@ export default function HomePage({
                 className="nova-home-downloads-more"
                 onClick={onOpenDownloads}
               >
-                View all →
+                View all
               </button>
             </div>
             <div className="nova-home-downloads-list">
               {recentDownloads.map((d) => (
                 <div key={d.id} className="nova-home-downloads-item">
-                  <span className="nova-home-downloads-icon">↓</span>
+                  <span className="nova-home-downloads-icon">
+                    <Icon name="download" size={13} />
+                  </span>
                   <span
                     className="nova-home-downloads-name"
                     title={d.filename}
@@ -309,16 +294,6 @@ export default function HomePage({
           </div>
         )}
       </main>
-
-      <footer className="nova-home-footer">
-        <button className="nova-home-footer-btn" onClick={onOpenSettings}>
-          ⚙ Settings
-        </button>
-        <div className="nova-home-footer-spacer" />
-        <div className="nova-home-footer-meta">
-          Nova · aeteX product · Press <kbd>/</kbd> to search
-        </div>
-      </footer>
 
       {addOpen && (
         <div
